@@ -68,6 +68,41 @@ sections, while fact mode reduces the weight of phrase bridges. This
 tokenizer is intended for whitespace-separated text. It does not infer
 entities, entailment or causal relationships by itself.
 
+## Fit wider evidence into the same text budget
+
+For long documents, add `--excerpt-pool` to `read-evidence`. For example,
+with an ordered JSON array of paragraphs in `document.json`, run
+
+```sh
+opencrab read-evidence document.json "Who signed the permit?" --mode fact --limit 12 --excerpt-pool 24
+```
+
+The normal 12-passage selection sets the character budget. The reader keeps
+up to four leading hits whole and considers contiguous excerpts from a pool
+of up to 24 passages. Each returned excerpt is an exact substring of the
+original paragraph and retains its original ID. The character budget covers
+source text only. Extra IDs, separators and tokenization can change the
+number of tokens. Omit the flag to keep the ordinary full passages.
+
+Use the same flags when checking a response. On an explicit abstention,
+the reader restores full paragraphs for every excerpt before widening the
+search. Set `--retry-limit` at least as high as the pool size to leave room
+for all source paragraphs. Widening may increase the text budget.
+
+```python
+from opencrab.excerpts import ExcerptReader
+from opencrab.reading import PassageGraph
+
+reader = ExcerptReader(PassageGraph(paragraphs))
+first = reader.read(question, seeds=hits, ranking=reranked_ids, limit=12, pool=24)
+more = reader.retry(question, first, "NONE|Not stated.", limit=44)
+```
+
+Here `hits` and `reranked_ids` contain zero-based passage IDs for this
+document. Omitting `ranking` uses the seed order. The reader caches sentence
+features for the lifetime of the document reader. Excerpts can omit a
+qualification or antecedent. Check the original text when that matters.
+
 ## Prepare multiple questions offline
 
 From the repository root, run the following command with a local corpus

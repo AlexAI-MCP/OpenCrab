@@ -7,6 +7,7 @@ from pathlib import Path
 
 import click
 
+from opencrab.excerpts import ExcerptReader
 from opencrab.reading import PassageGraph, Reading
 
 _TASKS = {
@@ -45,6 +46,11 @@ def _request(question: str, mode: str, reading: Reading) -> dict:
     multiple=True,
     help="Ranked zero-based passage ID. Repeat for more hits.",
 )
+@click.option(
+    "--excerpt-pool",
+    type=click.IntRange(min=1),
+    help="Try this many passages using the original source-character budget.",
+)
 @click.option("--limit", type=click.IntRange(min=1), default=12, show_default=True)
 @click.option(
     "--response-file",
@@ -58,6 +64,7 @@ def read_evidence(
     mode: str,
     seeds: tuple[int, ...],
     limit: int,
+    excerpt_pool: int | None,
     response_file: Path | None,
     retry_limit: int,
 ) -> None:
@@ -67,7 +74,11 @@ def read_evidence(
         if not isinstance(data, list):
             raise ValueError("source must be a JSON array of paragraphs")
         graph = PassageGraph(data)
-        first = graph.read(question, mode=mode, seeds=seeds, limit=limit)
+        reader = ExcerptReader(graph) if excerpt_pool is not None else None
+        if reader is not None and excerpt_pool is not None:
+            first = reader.read(question, mode=mode, seeds=seeds, limit=limit, pool=excerpt_pool)
+        else:
+            first = graph.read(question, mode=mode, seeds=seeds, limit=limit)
         result = {
             "status": "ready" if first.ids else "no_match",
             "request": _request(question, mode, first),
@@ -75,7 +86,7 @@ def read_evidence(
         if response_file is not None:
             response = response_file.read_text(encoding="utf-8-sig")
             answer, refs = first.parse(response)
-            more = graph.retry(question, first, response, mode=mode, limit=retry_limit)
+            more = (reader or graph).retry(question, first, response, mode=mode, limit=retry_limit)
             if more is not None:
                 result = {"status": "retry", "request": _request(question, mode, more)}
             else:
