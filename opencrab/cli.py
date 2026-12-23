@@ -8,6 +8,7 @@ Commands:
   ingest    Ingest files from a path
   extract   LLM-extract nodes/edges from files into the graph
   query     Run a hybrid query
+  read-evidence  Select source passages and check citations
   manifest  Print the MetaOntology grammar
 """
 
@@ -25,6 +26,8 @@ from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
 
+from opencrab.reading_cli import read_evidence
+
 console = Console()
 
 
@@ -37,6 +40,9 @@ console = Console()
 @click.version_option(package_name="opencrab")
 def main() -> None:
     """OpenCrab — MetaOntology MCP server. Carcinization is inevitable."""
+
+
+main.add_command(read_evidence)
 
 
 # ---------------------------------------------------------------------------

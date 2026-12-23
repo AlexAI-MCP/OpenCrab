@@ -91,6 +91,8 @@ opencrab manifest
 opencrab query "system performance and error rates"
 ```
 
+For local document reading, see [evidence selection and citation checks](docs/local-reading.md). The command accepts ordered passages and optional retrieval hits without connecting to a store.
+
 ### 3-1. Ingest documents (Kordoc 4.x)
 
 PDF, HWP/HWPX, DOCX, XLSX and PPTX are parsed with
