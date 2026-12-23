@@ -139,3 +139,28 @@ leave a partial stream.
 
 The batch command only prepares evidence. Answer generation, evaluation and
 leaderboard submission are separate steps.
+
+### Select excerpts by task
+
+For a collection where summaries and creative responses need whole paragraphs,
+use excerpts for fact retrieval and reasoning only.
+
+```sh
+python -m scripts.prepare_readings corpus.json questions.json \
+    --seeds hits.json --rankings reranked.json --limit 12 \
+    --excerpt-pool 24 --excerpt-mode fact --excerpt-mode reason > readings.jsonl
+```
+
+The pool limits how many candidates to consider. The total number of source
+characters for each question stays within the budget of its full passage
+selection. The number of passage IDs can increase. This budget does not bound
+token counts or the size of the serialized file.
+
+Repeat `--excerpt-mode` for any combination of `fact`, `reason`, `summary`
+and `creative`. With a pool and no mode filter, all tasks use excerpts.
+Without a pool the batch reader returns full passages.
+
+The optional rankings file has the same shape as the seed map. The seed map
+steers graph retrieval. Rankings prioritize passages to keep in full during
+excerpt selection. A missing ranking falls back to seed order. Use only IDs
+from the question's own document. Keep both maps for reproducible runs.
